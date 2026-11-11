@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_work_tree" model="ir.ui.view">
+        <field name="name">el.topup.work.tree</field>
+        <field name="model">el.topup.work</field>
+        <field name="arch" type="xml">
+            <tree string="Pekerjaan Terbuka" create="0" edit="0" delete="0">
+                <field name="name"/>
+                <field name="case_type"/>
+                <field name="assignee_id" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge"/>
+                <field name="priority" optional="show"/>
+                <field name="last_followup_at" optional="show"/>
+                <field name="due_at"/>
+                <field name="timeliness" widget="badge" decoration-danger="timeliness == 'late'"
+                       decoration-success="timeliness == 'on_time'"/>
+                <button name="action_open_case" type="object" icon="fa-external-link" string="Buka Catatan"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_work_search" model="ir.ui.view">
+        <field name="name">el.topup.work.search</field>
+        <field name="model">el.topup.work</field>
+        <field name="arch" type="xml">
+            <search string="Cari Pekerjaan">
+                <field name="name"/>
+                <field name="assignee_id"/>
+                <field name="state"/>
+                <field name="priority"/>
+                <filter name="late" string="Tertunda" domain="[('timeliness', '=', 'late')]"/>
+                <separator/>
+                <filter name="orders" string="Pesanan" domain="[('case_type', '=', 'order')]"/>
+                <filter name="tickets" string="Keluhan" domain="[('case_type', '=', 'ticket')]"/>
+                <filter name="requests" string="Pengajuan" domain="[('case_type', '=', 'request')]"/>
+                <separator/>
+                <filter name="followup_date" string="Tindak Lanjut Terakhir" date="last_followup_at"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_type" string="Jenis Kasus" context="{'group_by': 'case_type'}"/>
+                    <filter name="group_assignee" string="Petugas" context="{'group_by': 'assignee_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_work" model="ir.actions.act_window">
+        <field name="name">Pemantauan Pekerjaan</field>
+        <field name="res_model">el.topup.work</field>
+        <field name="view_mode">tree</field>
+        <field name="search_view_id" ref="view_work_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Tidak ada pekerjaan terbuka untuk filter ini.</p>
+            <p>Daftar ini mencakup pesanan, tiket keluhan, dan pengajuan yang masih aktif.</p>
+        </field>
+    </record>
+    <menuitem id="menu_work" name="Pemantauan" parent="menu_el_topup" action="action_work"
+              groups="group_manager,group_owner" sequence="40"/>
+</odoo>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_monitor_rule_tree" model="ir.ui.view">
+        <field name="name">el.topup.monitor.rule.tree</field>
+        <field name="model">el.topup.monitor.rule</field>
+        <field name="arch" type="xml">
+            <tree string="Aturan Pemantauan" create="0" delete="0">
+                <field name="case_type"/>
+                <field name="limit_minutes"/>
+                <field name="write_uid" string="Terakhir diubah oleh"/>
+                <field name="write_date" string="Waktu perubahan"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_monitor_rule_form" model="ir.ui.view">
+        <field name="name">el.topup.monitor.rule.form</field>
+        <field name="model">el.topup.monitor.rule</field>
+        <field name="arch" type="xml">
+            <form string="Aturan Pemantauan" create="0" delete="0" duplicate="0">
+                <sheet>
+                    <group string="Batas Waktu Tindak Lanjut">
+                        <field name="case_type"/>
+                        <field name="limit_minutes"/>
+                        <field name="write_uid" string="Terakhir diubah oleh" readonly="1"/>
+                        <field name="write_date" string="Waktu perubahan" readonly="1"/>
+                    </group>
+                    <p class="text-muted">Batas dihitung dari tindak lanjut terakhir pada setiap pekerjaan yang masih terbuka.</p>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_monitor_rules" model="ir.actions.act_window">
+        <field name="name">Aturan Pemantauan</field>
+        <field name="res_model">el.topup.monitor.rule</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+    <menuitem id="menu_monitor_rules" name="Aturan Pemantauan" parent="menu_configuration"
+              action="action_monitor_rules" sequence="10"/>
+</odoo>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_el_topup_role" model="ir.ui.view">
+        <field name="name">res.users.form.el.topup.role</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='access_rights']/group[1]" position="before">
+                <group string="El Topup" groups="base.group_erp_manager">
+                    <field name="el_topup_role"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <menuitem id="menu_users" name="Pengguna" parent="menu_administration"
+              action="base.action_res_users" groups="base.group_erp_manager" sequence="10"/>
+</odoo>
