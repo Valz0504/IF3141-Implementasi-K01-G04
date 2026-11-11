@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_order_tree" model="ir.ui.view">
+        <field name="name">el.topup.order.tree</field>
+        <field name="model">el.topup.order</field>
+        <field name="arch" type="xml">
+            <tree string="Pesanan Itemku" delete="0">
+                <field name="transaction_ref"/>
+                <field name="product_type"/>
+                <field name="assignee_id" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge" decoration-info="state == 'new'"
+                       decoration-primary="state == 'processing'" decoration-warning="state == 'meeting'"
+                       decoration-success="state == 'fulfilled'"/>
+                <field name="next_meeting_at" optional="show"/>
+                <field name="last_followup_at"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_order_search" model="ir.ui.view">
+        <field name="name">el.topup.order.search</field>
+        <field name="model">el.topup.order</field>
+        <field name="arch" type="xml">
+            <search string="Cari Pesanan">
+                <field name="transaction_ref"/>
+                <field name="assignee_id"/>
+                <filter name="open" string="Terbuka" domain="[('state', '!=', 'fulfilled')]"/>
+                <filter name="meeting" string="Menunggu Pertemuan" domain="[('state', '=', 'meeting')]"/>
+                <separator/>
+                <filter name="item" string="Item in-game" domain="[('product_type', '=', 'item')]"/>
+                <filter name="robux" string="Robux" domain="[('product_type', '=', 'robux')]"/>
+                <separator/>
+                <filter name="followup_date" string="Tindak Lanjut Terakhir" date="last_followup_at"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_status" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_assignee" string="Penanggung Jawab" context="{'group_by': 'assignee_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_orders" model="ir.actions.act_window">
+        <field name="name">Pesanan Itemku</field>
+        <field name="res_model">el.topup.order</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_order_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada pesanan Itemku.</p>
+            <p>Catat transaksi yang sudah dibayar, lalu pantau tindak lanjutnya di sini.</p>
+        </field>
+    </record>
+    <menuitem id="menu_orders" name="Pesanan" parent="menu_el_topup" action="action_orders"
+              groups="group_itemku,group_manager,group_owner" sequence="10"/>
+</odoo>
