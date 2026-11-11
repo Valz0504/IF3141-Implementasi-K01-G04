@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_role_groups" model="ir.actions.act_window">
+        <field name="name">Hak Akses Peran</field>
+        <field name="res_model">res.groups</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain" eval="[('category_id', '=', ref('module_category_el_topup'))]"/>
+        <field name="context">{'create': False, 'delete': False}</field>
+        <field name="groups_id" eval="[(4, ref('base.group_erp_manager'))]"/>
+    </record>
+    <menuitem id="menu_roles" name="Hak Akses Peran" parent="menu_administration"
+              action="action_role_groups" groups="base.group_erp_manager" sequence="20"/>
+</odoo>

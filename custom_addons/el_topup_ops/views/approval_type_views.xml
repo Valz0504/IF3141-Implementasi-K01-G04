@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_approval_type_tree" model="ir.ui.view">
+        <field name="name">el.topup.approval.type.tree</field>
+        <field name="model">el.topup.approval.type</field>
+        <field name="arch" type="xml">
+            <tree string="Matriks Persetujuan" delete="0">
+                <field name="name"/>
+                <field name="manager_enabled"/>
+                <field name="manager_limit"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_approval_type_form" model="ir.ui.view">
+        <field name="name">el.topup.approval.type.form</field>
+        <field name="model">el.topup.approval.type</field>
+        <field name="arch" type="xml">
+            <form string="Jenis Pengajuan" delete="0" duplicate="0">
+                <sheet>
+                    <group string="Kewenangan Persetujuan">
+                        <field name="name"/>
+                        <field name="manager_enabled"/>
+                        <field name="manager_limit" invisible="not manager_enabled"/>
+                    </group>
+                    <p class="text-muted">
+                        Pengajuan dari Manajer dan pengajuan di luar batas kewenangannya diarahkan ke Owner.
+                    </p>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_approval_types" model="ir.actions.act_window">
+        <field name="name">Matriks Persetujuan</field>
+        <field name="res_model">el.topup.approval.type</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+    <menuitem id="menu_approval_types" name="Matriks Persetujuan" parent="menu_configuration"
+              action="action_approval_types" sequence="20"/>
+</odoo>
