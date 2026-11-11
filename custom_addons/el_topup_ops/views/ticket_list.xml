@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ticket_tree" model="ir.ui.view">
+        <field name="name">el.topup.ticket.tree</field>
+        <field name="model">el.topup.ticket</field>
+        <field name="arch" type="xml">
+            <tree string="Tiket Keluhan" delete="0">
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="category"/>
+                <field name="priority" widget="priority"/>
+                <field name="assignee_id" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge" decoration-info="state == 'new'"
+                       decoration-primary="state == 'handling'" decoration-warning="state in ('manager', 'owner')"
+                       decoration-success="state == 'closed'"/>
+                <field name="last_followup_at"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_ticket_search" model="ir.ui.view">
+        <field name="name">el.topup.ticket.search</field>
+        <field name="model">el.topup.ticket</field>
+        <field name="arch" type="xml">
+            <search string="Cari Keluhan">
+                <field name="name"/>
+                <field name="order_id"/>
+                <field name="assignee_id"/>
+                <filter name="open" string="Terbuka" domain="[('state', '!=', 'closed')]"/>
+                <filter name="manager" string="Menunggu Arahan Manajer" domain="[('state', '=', 'manager')]"/>
+                <filter name="owner" string="Menunggu Arahan Owner" domain="[('state', '=', 'owner')]"/>
+                <separator/>
+                <filter name="urgent" string="Prioritas Mendesak" domain="[('priority', '=', '3')]"/>
+                <separator/>
+                <filter name="followup_date" string="Tindak Lanjut Terakhir" date="last_followup_at"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_assignee" string="Penanggung Jawab" context="{'group_by': 'assignee_id'}"/>
+                    <filter name="group_priority" string="Prioritas" context="{'group_by': 'priority'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_tickets" model="ir.actions.act_window">
+        <field name="name">Tiket Keluhan</field>
+        <field name="res_model">el.topup.ticket</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_ticket_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada tiket keluhan.</p>
+            <p>Catat keluhan dari Itemku dengan memilih pesanan yang terkait.</p>
+        </field>
+    </record>
+    <menuitem id="menu_tickets" name="Keluhan" parent="menu_el_topup" action="action_tickets"
+              groups="group_cs,group_manager,group_owner" sequence="20"/>
+</odoo>

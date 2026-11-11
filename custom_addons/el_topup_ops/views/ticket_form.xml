@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ticket_form" model="ir.ui.view">
+        <field name="name">el.topup.ticket.form</field>
+        <field name="model">el.topup.ticket</field>
+        <field name="arch" type="xml">
+            <form string="Tiket Keluhan" delete="0" duplicate="0">
+                <header>
+                    <button name="action_start" type="object" string="Mulai Penanganan" class="oe_highlight"
+                            groups="el_topup_ops.group_cs" invisible="state != 'new'"/>
+                    <button name="action_escalate" type="object" string="Eskalasi"
+                            groups="el_topup_ops.group_cs" invisible="state != 'handling' or category == 'general'"/>
+                    <button name="action_guide" type="object" string="Berikan Arahan" class="oe_highlight"
+                            groups="el_topup_ops.group_manager,el_topup_ops.group_owner" invisible="not can_guide"/>
+                    <button name="action_close" type="object" string="Tutup Tiket" class="oe_highlight"
+                            groups="el_topup_ops.group_cs" invisible="state != 'handling' or not outcome"/>
+                    <field name="state" widget="statusbar"/>
+                    <field name="can_guide" invisible="1"/>
+                    <field name="can_handle" invisible="1"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Misalnya: Jadwal penyerahan terlewat" readonly="not can_handle"/></h1>
+                    </div>
+                    <group>
+                        <group string="Keluhan">
+                            <field name="order_id" options="{'no_create': True, 'no_open': True}"
+                                   readonly="not can_handle or escalation_note"/>
+                            <field name="category" readonly="not can_handle or escalation_note"/>
+                            <field name="priority" widget="priority" readonly="not can_handle"/>
+                        </group>
+                        <group string="Penanganan">
+                            <field name="assignee_id" options="{'no_create': True}" readonly="not can_handle"/>
+                            <field name="last_followup_at" invisible="not id"/>
+                            <field name="closed_at" invisible="not closed_at"/>
+                        </group>
+                    </group>
+                    <group string="Tindak Lanjut">
+                        <field name="description" readonly="not can_handle"/>
+                        <field name="progress" placeholder="Perkembangan penanganan keluhan" readonly="not can_handle"/>
+                        <field name="outcome" placeholder="Isi hasil sebelum menutup tiket" readonly="not can_handle"/>
+                    </group>
+                    <group string="Eskalasi dan Arahan" invisible="not escalation_note">
+                        <field name="escalation_note"/>
+                        <field name="guidance" invisible="not guidance"/>
+                        <field name="guidance_by" invisible="not guidance_by"/>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_note_wizard_form" model="ir.ui.view">
+        <field name="name">el.topup.note.wizard.form</field>
+        <field name="model">el.topup.note.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Catatan Tindakan">
+                <group>
+                    <field name="operation" invisible="1"/>
+                    <field name="ticket_id" invisible="not ticket_id" options="{'no_open': True}"/>
+                    <field name="request_id" invisible="not request_id" options="{'no_open': True}"/>
+                    <field name="note" placeholder="Tulis catatan yang akan disimpan dalam riwayat."/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Konfirmasi" class="btn-primary"/>
+                    <button string="Batal" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
