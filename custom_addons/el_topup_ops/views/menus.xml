@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_el_topup" name="El Topup" sequence="12"
+              groups="group_itemku,group_cs,group_manager,group_owner"/>
+    <menuitem id="menu_configuration" name="Konfigurasi" parent="menu_el_topup" sequence="60"
+              groups="group_manager,group_owner"/>
+    <menuitem id="menu_administration" name="Administrasi" parent="menu_el_topup" sequence="70"
+              groups="base.group_erp_manager"/>
+</odoo>
