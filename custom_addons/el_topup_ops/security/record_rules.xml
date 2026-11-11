@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_request_itemku_own" model="ir.rule">
+        <field name="name">Pengajuan yang dibuat sendiri</field>
+        <field name="model_id" ref="model_el_topup_request"/>
+        <field name="groups" eval="[(4, ref('group_itemku'))]"/>
+        <field name="domain_force">[('requester_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_request_management_read" model="ir.rule">
+        <field name="name">Manajemen membaca pengajuan operasional</field>
+        <field name="model_id" ref="model_el_topup_request"/>
+        <field name="groups" eval="[(4, ref('group_manager')), (4, ref('group_owner'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_request_management_write" model="ir.rule">
+        <field name="name">Manajemen mengubah draf sendiri atau memutuskan pengajuan yang ditugaskan</field>
+        <field name="model_id" ref="model_el_topup_request"/>
+        <field name="groups" eval="[(4, ref('group_manager')), (4, ref('group_owner'))]"/>
+        <field name="domain_force">['|', '&amp;', ('requester_id', '=', user.id), ('state', '=', 'draft'), '&amp;', ('approver_id', '=', user.id), ('state', '=', 'submitted')]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_ticket_manager_guidance" model="ir.rule">
+        <field name="name">Manajer memberi arahan untuk keluhan khusus</field>
+        <field name="model_id" ref="model_el_topup_ticket"/>
+        <field name="groups" eval="[(4, ref('group_manager'))]"/>
+        <field name="domain_force">[('state', '=', 'manager')]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_ticket_owner_guidance" model="ir.rule">
+        <field name="name">Owner memberi arahan untuk keluhan mendesak dan serius</field>
+        <field name="model_id" ref="model_el_topup_ticket"/>
+        <field name="groups" eval="[(4, ref('group_owner'))]"/>
+        <field name="domain_force">[('state', '=', 'owner')]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+    <record id="rule_ticket_cs_write" model="ir.rule">
+        <field name="name">Admin CS menangani tiket keluhan</field>
+        <field name="model_id" ref="model_el_topup_ticket"/>
+        <field name="groups" eval="[(4, ref('group_cs'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>

@@ -1,0 +1,25 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_order_itemku,order itemku,model_el_topup_order,group_itemku,1,1,1,0
+access_order_cs,order lookup cs,model_el_topup_order,group_cs,1,0,0,0
+access_order_manager,order manager,model_el_topup_order,group_manager,1,0,0,0
+access_order_owner,order owner,model_el_topup_order,group_owner,1,0,0,0
+access_schedule_itemku,schedule itemku,model_el_topup_delivery_schedule,group_itemku,1,0,1,0
+access_schedule_manager,schedule manager,model_el_topup_delivery_schedule,group_manager,1,0,0,0
+access_schedule_owner,schedule owner,model_el_topup_delivery_schedule,group_owner,1,0,0,0
+access_delivery_wizard,delivery wizard,model_el_topup_delivery_wizard,group_itemku,1,1,1,1
+access_ticket_cs,ticket cs,model_el_topup_ticket,group_cs,1,1,1,0
+access_ticket_manager,ticket manager,model_el_topup_ticket,group_manager,1,1,0,0
+access_ticket_owner,ticket owner,model_el_topup_ticket,group_owner,1,1,0,0
+access_request_itemku,request itemku,model_el_topup_request,group_itemku,1,1,1,0
+access_request_manager,request manager,model_el_topup_request,group_manager,1,1,1,0
+access_request_owner,request owner,model_el_topup_request,group_owner,1,1,0,0
+access_note_cs,note cs,model_el_topup_note_wizard,group_cs,1,1,1,1
+access_note_manager,note manager,model_el_topup_note_wizard,group_manager,1,1,1,1
+access_note_owner,note owner,model_el_topup_note_wizard,group_owner,1,1,1,1
+access_type_itemku,approval type itemku,model_el_topup_approval_type,group_itemku,1,0,0,0
+access_type_manager,approval type manager,model_el_topup_approval_type,group_manager,1,0,0,0
+access_type_owner,approval type owner,model_el_topup_approval_type,group_owner,1,1,1,0
+access_rule_manager,monitoring rule manager,model_el_topup_monitor_rule,group_manager,1,1,0,0
+access_rule_owner,monitoring rule owner,model_el_topup_monitor_rule,group_owner,1,1,0,0
+access_work_manager,open work manager,model_el_topup_work,group_manager,1,0,0,0
+access_work_owner,open work owner,model_el_topup_work,group_owner,1,0,0,0
