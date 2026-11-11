@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_request_form" model="ir.ui.view">
+        <field name="name">el.topup.request.form</field>
+        <field name="model">el.topup.request</field>
+        <field name="arch" type="xml">
+            <form string="Pengajuan Operasional" delete="0" duplicate="0">
+                <header>
+                    <button name="action_submit" type="object" string="Kirim Pengajuan" class="oe_highlight"
+                            invisible="not can_edit or not approver_id"/>
+                    <button name="action_approve" type="object" string="Setujui" class="oe_highlight"
+                            invisible="not can_decide"/>
+                    <button name="action_reject" type="object" string="Tolak" invisible="not can_decide"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved"/>
+                    <field name="can_edit" invisible="1"/>
+                    <field name="can_decide" invisible="1"/>
+                    <field name="eligible_approver_ids" invisible="1"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Misalnya: Pengadaan stok Robux" readonly="not can_edit"/></h1>
+                    </div>
+                    <group>
+                        <group string="Pengajuan">
+                            <field name="approval_type_id" options="{'no_create': True, 'no_open': True}" readonly="not can_edit"/>
+                            <field name="order_id" options="{'no_create': True, 'no_open': True}" readonly="not can_edit"/>
+                            <field name="quantity" readonly="not can_edit"/>
+                            <field name="amount" readonly="not can_edit"/>
+                        </group>
+                        <group string="Kewenangan">
+                            <field name="requester_id" options="{'no_open': True}"/>
+                            <field name="required_role" invisible="not approval_type_id"/>
+                            <field name="approver_id" domain="[('id', 'in', eligible_approver_ids)]"
+                                   options="{'no_create': True, 'no_open': True}" readonly="not can_edit"/>
+                            <field name="submitted_at" invisible="not submitted_at"/>
+                        </group>
+                    </group>
+                    <group string="Rincian Kebutuhan">
+                        <field name="description" readonly="not can_edit"/>
+                        <field name="reason" readonly="not can_edit"/>
+                    </group>
+                    <group string="Keputusan Akhir" invisible="state not in ('approved', 'rejected')">
+                        <field name="decision_by" options="{'no_open': True}"/>
+                        <field name="decision_at"/>
+                        <field name="decision_note"/>
+                    </group>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+</odoo>

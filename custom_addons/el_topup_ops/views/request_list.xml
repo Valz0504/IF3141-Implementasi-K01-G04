@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_request_tree" model="ir.ui.view">
+        <field name="name">el.topup.request.tree</field>
+        <field name="model">el.topup.request</field>
+        <field name="arch" type="xml">
+            <tree string="Pengajuan Operasional" delete="0">
+                <field name="name"/>
+                <field name="approval_type_id"/>
+                <field name="requester_id" widget="many2one_avatar_user"/>
+                <field name="approver_id" widget="many2one_avatar_user"/>
+                <field name="order_id" optional="hide"/>
+                <field name="amount" optional="show"/>
+                <field name="state" widget="badge" decoration-warning="state == 'submitted'"
+                       decoration-success="state == 'approved'" decoration-danger="state == 'rejected'"/>
+                <field name="decision_at" optional="show"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_request_search" model="ir.ui.view">
+        <field name="name">el.topup.request.search</field>
+        <field name="model">el.topup.request</field>
+        <field name="arch" type="xml">
+            <search string="Cari Pengajuan">
+                <field name="name"/>
+                <field name="approval_type_id"/>
+                <field name="order_id"/>
+                <filter name="mine" string="Pengajuan Saya" domain="[('requester_id', '=', uid)]"/>
+                <filter name="to_review" string="Perlu Keputusan Saya"
+                        domain="[('state', '=', 'submitted'), ('approver_id', '=', uid)]"
+                        groups="el_topup_ops.group_manager,el_topup_ops.group_owner"/>
+                <separator/>
+                <filter name="open" string="Terbuka" domain="[('state', 'in', ['draft', 'submitted'])]"/>
+                <filter name="decided" string="Sudah Diputuskan" domain="[('state', 'in', ['approved', 'rejected'])]"/>
+                <separator/>
+                <filter name="submitted_date" string="Waktu Dikirim" date="submitted_at"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_type" string="Jenis Pengajuan" context="{'group_by': 'approval_type_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_approver" string="Penyetuju" context="{'group_by': 'approver_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_requests" model="ir.actions.act_window">
+        <field name="name">Pengajuan Operasional</field>
+        <field name="res_model">el.topup.request</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_request_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada pengajuan operasional.</p>
+            <p>Buat draf dan kirim ke penyetuju sesuai jenis serta nilai pengajuan.</p>
+        </field>
+    </record>
+    <menuitem id="menu_requests" name="Pengajuan" parent="menu_el_topup" action="action_requests"
+              groups="group_itemku,group_manager,group_owner" sequence="30"/>
+</odoo>
