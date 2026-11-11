@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="monitor_rule_order" model="el.topup.monitor.rule">
+        <field name="case_type">order</field>
+        <field name="limit_minutes">60</field>
+    </record>
+    <record id="monitor_rule_ticket" model="el.topup.monitor.rule">
+        <field name="case_type">ticket</field>
+        <field name="limit_minutes">120</field>
+    </record>
+    <record id="monitor_rule_request" model="el.topup.monitor.rule">
+        <field name="case_type">request</field>
+        <field name="limit_minutes">240</field>
+    </record>
+    <record id="approval_type_stock" model="el.topup.approval.type">
+        <field name="name">Pengadaan Stok</field>
+        <field name="manager_enabled" eval="True"/>
+        <field name="manager_limit">1000000</field>
+    </record>
+    <record id="approval_type_operations" model="el.topup.approval.type">
+        <field name="name">Keputusan Operasional</field>
+        <field name="manager_enabled" eval="False"/>
+    </record>
+</odoo>
