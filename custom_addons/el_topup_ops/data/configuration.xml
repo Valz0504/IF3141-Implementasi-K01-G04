@@ -21,4 +21,12 @@
         <field name="name">Keputusan Operasional</field>
         <field name="manager_enabled" eval="False"/>
     </record>
+    <record id="approval_type_escalation_special" model="el.topup.approval.type">
+        <field name="name">Eskalasi Keluhan Khusus</field>
+        <field name="escalation_category">special</field>
+    </record>
+    <record id="approval_type_escalation_urgent" model="el.topup.approval.type">
+        <field name="name">Eskalasi Keluhan Mendesak</field>
+        <field name="escalation_category">urgent</field>
+    </record>
 </odoo>

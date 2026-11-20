@@ -1,7 +1,7 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_order_itemku,order itemku,model_el_topup_order,group_itemku,1,1,1,0
 access_order_cs,order lookup cs,model_el_topup_order,group_cs,1,0,0,0
-access_order_manager,order manager,model_el_topup_order,group_manager,1,0,0,0
+access_order_manager,order manager,model_el_topup_order,group_manager,1,1,0,0
 access_order_owner,order owner,model_el_topup_order,group_owner,1,0,0,0
 access_schedule_itemku,schedule itemku,model_el_topup_delivery_schedule,group_itemku,1,0,1,0
 access_schedule_manager,schedule manager,model_el_topup_delivery_schedule,group_manager,1,0,0,0
@@ -23,3 +23,5 @@ access_rule_manager,monitoring rule manager,model_el_topup_monitor_rule,group_ma
 access_rule_owner,monitoring rule owner,model_el_topup_monitor_rule,group_owner,1,1,0,0
 access_work_manager,open work manager,model_el_topup_work,group_manager,1,0,0,0
 access_work_owner,open work owner,model_el_topup_work,group_owner,1,0,0,0
+access_request_cs,request escalation cs,model_el_topup_request,group_cs,1,0,0,0
+access_type_cs,approval type cs,model_el_topup_approval_type,group_cs,1,0,0,0

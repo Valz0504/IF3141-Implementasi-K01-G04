@@ -7,7 +7,7 @@ class ElTopupNoteWizard(models.TransientModel):
     _description = "Catatan Tindakan El Topup"
 
     operation = fields.Selection(
-        [("escalate", "Eskalasi"), ("guide", "Arahan"), ("approve", "Setujui"), ("reject", "Tolak")],
+        [("escalate", "Eskalasi"), ("guide", "Arahan"), ("approve", "Setujui"), ("reject", "Tolak"), ("substitute", "Aktifkan Pengganti")],
         required=True, readonly=True,
     )
     ticket_id = fields.Many2one("el.topup.ticket", string="Tiket", readonly=True)
@@ -23,6 +23,8 @@ class ElTopupNoteWizard(models.TransientModel):
             self.ticket_id._escalate(note)
         elif self.operation == "guide":
             self.ticket_id._guide(note)
+        elif self.operation == "substitute":
+            self.request_id._activate_substitute(note)
         else:
             self.request_id._decide(self.operation, note)
         return {"type": "ir.actions.act_window_close"}
