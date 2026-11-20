@@ -16,10 +16,17 @@ class ElTopupMonitorRule(models.Model):
 
     case_type = fields.Selection(CASE_TYPES, string="Jenis kasus", required=True, readonly=True)
     limit_minutes = fields.Integer("Batas tindak lanjut (menit)", required=True, tracking=True)
+    response_minutes_low = fields.Integer("Respons prioritas Rendah (menit)", default=240, tracking=True)
+    response_minutes_medium = fields.Integer("Respons prioritas Sedang (menit)", default=120, tracking=True)
+    response_minutes_high = fields.Integer("Respons prioritas Tinggi (menit)", default=60, tracking=True)
+    response_minutes_urgent = fields.Integer("Respons prioritas Mendesak (menit)", default=30, tracking=True)
     _rec_name = "case_type"
     _sql_constraints = [
         ("unique_case_type", "unique(case_type)", "Setiap jenis kasus hanya memiliki satu aturan."),
         ("positive_limit", "check(limit_minutes > 0)", "Batas tindak lanjut harus lebih besar dari nol."),
+        ("positive_response_limits", "check(response_minutes_low > 0 AND response_minutes_medium > 0 "
+         "AND response_minutes_high > 0 AND response_minutes_urgent > 0)",
+         "Target respons harus lebih besar dari nol."),
     ]
 
 
@@ -31,7 +38,7 @@ class ElTopupWork(models.Model):
     _depends = {
         "el.topup.order": ("transaction_ref", "assignee_id", "state", "last_followup_at"),
         "el.topup.ticket": ("name", "assignee_id", "state", "priority", "last_followup_at"),
-        "el.topup.request": ("name", "requester_id", "approver_id", "state", "last_followup_at"),
+        "el.topup.request": ("name", "requester_id", "approver_id", "substitute_approver_id", "substitute_active", "state", "last_followup_at"),
         "el.topup.monitor.rule": ("case_type", "limit_minutes"),
     }
 
@@ -63,7 +70,8 @@ class ElTopupWork(models.Model):
                     FROM el_topup_ticket WHERE state != 'closed'
                     UNION ALL
                     SELECT id::bigint * 3 + 2, id, name, 'request',
-                           CASE WHEN state = 'draft' THEN requester_id ELSE approver_id END,
+                           CASE WHEN state = 'draft' THEN requester_id
+                                WHEN substitute_active THEN substitute_approver_id ELSE approver_id END,
                            state, NULL::varchar, last_followup_at
                     FROM el_topup_request WHERE state IN ('draft', 'submitted')
                 ),

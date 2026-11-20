@@ -25,6 +25,12 @@
                         <field name="write_uid" string="Terakhir diubah oleh" readonly="1"/>
                         <field name="write_date" string="Waktu perubahan" readonly="1"/>
                     </group>
+                    <group string="Target Respons Keluhan per Prioritas" invisible="case_type != 'ticket'">
+                        <field name="response_minutes_low"/>
+                        <field name="response_minutes_medium"/>
+                        <field name="response_minutes_high"/>
+                        <field name="response_minutes_urgent"/>
+                    </group>
                     <p class="text-muted">Batas dihitung dari tindak lanjut terakhir pada setiap pekerjaan yang masih terbuka.</p>
                 </sheet>
                 <div class="oe_chatter">
