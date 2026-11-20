@@ -8,6 +8,9 @@
                 <field name="name"/>
                 <field name="manager_enabled"/>
                 <field name="manager_limit"/>
+                <field name="escalation_category" optional="show"/>
+                <field name="primary_approver_id" optional="show"/>
+                <field name="substitute_approver_id" optional="show"/>
             </tree>
         </field>
     </record>
@@ -22,6 +25,10 @@
                         <field name="name"/>
                         <field name="manager_enabled"/>
                         <field name="manager_limit" invisible="not manager_enabled"/>
+                        <field name="escalation_category"/>
+                        <field name="primary_approver_id" domain="[('share', '=', False)]" options="{'no_create': True}"/>
+                        <field name="substitute_approver_id" domain="[('share', '=', False), ('id', '!=', primary_approver_id)]"
+                               options="{'no_create': True}"/>
                     </group>
                     <p class="text-muted">
                         Pengajuan dari Manajer dan pengajuan di luar batas kewenangannya diarahkan ke Owner.
