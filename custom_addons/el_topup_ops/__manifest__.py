@@ -1,7 +1,7 @@
 {
     "name": "El Topup",
     "summary": "Sistem Koordinasi Layanan dan Persetujuan Operasional",
-    "version": "17.0.1.0.0",
+    "version": "17.0.1.1.0",
     "category": "Operations",
     "license": "LGPL-3",
     "author": "IF3141 K01 G04",
