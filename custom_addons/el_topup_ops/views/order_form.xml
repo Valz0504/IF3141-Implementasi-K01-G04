@@ -17,19 +17,23 @@
                             invisible="not outcome or (state != 'meeting' and (state != 'processing' or product_type != 'robux'))"/>
                     <field name="state" widget="statusbar" statusbar_visible="new,processing,meeting,fulfilled"/>
                 </header>
+                <field name="can_edit" invisible="1"/>
+                <field name="can_assign" invisible="1"/>
                 <sheet>
                     <div class="oe_title">
                         <label for="transaction_ref"/>
-                        <h1><field name="transaction_ref" placeholder="IK-DEMO-001" readonly="state == 'fulfilled'"/></h1>
+                        <h1><field name="transaction_ref" placeholder="IK-00001" readonly="not can_edit"/></h1>
                     </div>
                     <group>
                         <group string="Pesanan">
-                            <field name="product_type" readonly="state == 'fulfilled' or state == 'meeting'"/>
-                            <field name="buyer" placeholder="Akun Roblox pembeli" readonly="state == 'fulfilled'"/>
-                            <field name="assignee_id" options="{'no_create': True}" readonly="state == 'fulfilled'"/>
+                            <field name="product_type" readonly="not can_edit or state == 'meeting'"/>
+                            <field name="product_name" readonly="not can_edit"/>
+                            <field name="quantity" readonly="not can_edit"/>
+                            <field name="buyer" placeholder="Akun Roblox pembeli" readonly="not can_edit"/>
+                            <field name="assignee_id" options="{'no_create': True}" readonly="not can_assign"/>
                         </group>
                         <group string="Waktu">
-                            <field name="itemku_at" readonly="state == 'fulfilled'"/>
+                            <field name="itemku_at" readonly="not can_edit"/>
                             <field name="last_followup_at" invisible="not id"/>
                             <field name="next_meeting_at" invisible="product_type != 'item' or not next_meeting_at"/>
                             <field name="fulfilled_at" invisible="not fulfilled_at"/>
@@ -38,8 +42,8 @@
                     <notebook>
                         <page name="followup" string="Tindak Lanjut">
                             <group>
-                                <field name="obstacle" placeholder="Kendala yang sedang dihadapi" readonly="state == 'fulfilled'"/>
-                                <field name="outcome" placeholder="Isi hasil sebelum menyelesaikan pesanan" readonly="state == 'fulfilled'"/>
+                                <field name="obstacle" placeholder="Kendala yang sedang dihadapi" readonly="not can_edit"/>
+                                <field name="outcome" placeholder="Isi hasil sebelum menyelesaikan pesanan" readonly="not can_edit"/>
                             </group>
                         </page>
                         <page name="delivery" string="Riwayat Jadwal" invisible="product_type != 'item'">

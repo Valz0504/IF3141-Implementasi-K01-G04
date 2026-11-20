@@ -1,4 +1,4 @@
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class ElTopupDeliveryWizard(models.TransientModel):
@@ -11,6 +11,7 @@ class ElTopupDeliveryWizard(models.TransientModel):
     coordination = fields.Text("Catatan koordinasi", required=True)
     change_reason = fields.Text("Alasan perubahan")
 
+    @api.depends("order_id", "order_id.schedule_ids")
     def _compute_rescheduling(self):
         for wizard in self:
             wizard.rescheduling = bool(wizard.order_id.schedule_ids)

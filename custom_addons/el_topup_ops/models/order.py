@@ -25,7 +25,11 @@ class ElTopupOrder(models.Model):
         [("robux", "Robux"), ("item", "Item in-game")], string="Jenis produk",
         required=True, tracking=True,
     )
-    buyer = fields.Char("Akun pembeli", required=True, groups=ORDER_DETAIL_GROUPS)
+    product_name = fields.Char("Nama produk", tracking=True, groups=ORDER_DETAIL_GROUPS)
+    quantity = fields.Integer("Jumlah pesanan", default=1, tracking=True, groups=ORDER_DETAIL_GROUPS)
+    can_edit = fields.Boolean(compute="_compute_permissions")
+    can_assign = fields.Boolean(compute="_compute_permissions")
+    buyer = fields.Char("Akun pembeli", required=True, tracking=True, groups=ORDER_DETAIL_GROUPS)
     assignee_id = fields.Many2one(
         "res.users", string="Penanggung jawab", required=True, tracking=True, ondelete="restrict",
         domain=lambda self: [("groups_id", "in", [self.env.ref("el_topup_ops.group_itemku").id])],
@@ -34,7 +38,7 @@ class ElTopupOrder(models.Model):
     state = fields.Selection(
         ORDER_STATES, string="Status pesanan", default="new", required=True, readonly=True, tracking=True,
     )
-    itemku_at = fields.Datetime("Waktu pesanan muncul di Itemku", groups=ORDER_DETAIL_GROUPS)
+    itemku_at = fields.Datetime("Waktu pesanan muncul di Itemku", tracking=True, groups=ORDER_DETAIL_GROUPS)
     obstacle = fields.Text("Kendala terkini", tracking=True, groups=ORDER_DETAIL_GROUPS)
     outcome = fields.Text("Hasil pemenuhan", tracking=True, groups=ORDER_DETAIL_GROUPS)
     last_followup_at = fields.Datetime("Tindak lanjut terakhir", required=True, readonly=True, copy=False)
@@ -49,6 +53,20 @@ class ElTopupOrder(models.Model):
     _sql_constraints = [
         ("transaction_ref_unique", "unique(transaction_ref)", "ID transaksi Itemku sudah tercatat."),
     ]
+
+    @api.depends("state")
+    @api.depends_context("uid")
+    def _compute_permissions(self):
+        for order in self:
+            order.can_edit = order.state != "fulfilled" and self.env.user.has_group("el_topup_ops.group_itemku")
+            order.can_assign = order.state != "fulfilled" and (
+                order.can_edit or self.env.user.has_group("el_topup_ops.group_manager")
+            )
+
+    @api.constrains("quantity")
+    def _check_quantity(self):
+        if any(order.quantity <= 0 for order in self):
+            raise ValidationError(_("Jumlah pesanan harus lebih besar dari nol."))
 
     @api.depends("schedule_ids.version", "schedule_ids.meeting_at")
     def _compute_next_meeting_at(self):
@@ -73,12 +91,14 @@ class ElTopupOrder(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        business_fields = {"transaction_ref", "product_type", "buyer", "assignee_id",
+        business_fields = {"transaction_ref", "product_type", "product_name", "quantity", "buyer", "assignee_id",
                            "itemku_at", "obstacle", "outcome"}
         if {"state", "last_followup_at", "fulfilled_at", "schedule_ids"}.intersection(vals):
             raise UserError(_("Gunakan tindakan di formulir untuk memperbarui alur pesanan."))
         if business_fields.intersection(vals):
-            self._check_operator()
+            manager_assignment = set(vals) == {"assignee_id"} and self.env.user.has_group("el_topup_ops.group_manager")
+            if not manager_assignment:
+                self._check_operator()
             if any(order.state == "fulfilled" for order in self):
                 raise UserError(_("Pesanan selesai hanya dapat dilihat."))
             vals = dict(vals, last_followup_at=fields.Datetime.now())
