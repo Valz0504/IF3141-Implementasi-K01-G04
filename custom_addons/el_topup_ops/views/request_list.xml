@@ -9,6 +9,9 @@
                 <field name="approval_type_id"/>
                 <field name="requester_id" widget="many2one_avatar_user"/>
                 <field name="approver_id" widget="many2one_avatar_user"/>
+                <field name="substitute_approver_id" optional="hide"/>
+                <field name="substitute_active" optional="hide"/>
+                <field name="source_ticket_id" optional="hide"/>
                 <field name="order_id" optional="hide"/>
                 <field name="amount" optional="show"/>
                 <field name="state" widget="badge" decoration-warning="state == 'submitted'"
@@ -28,7 +31,7 @@
                 <field name="order_id"/>
                 <filter name="mine" string="Pengajuan Saya" domain="[('requester_id', '=', uid)]"/>
                 <filter name="to_review" string="Perlu Keputusan Saya"
-                        domain="[('state', '=', 'submitted'), ('approver_id', '=', uid)]"
+                        domain="[('state', '=', 'submitted'), '|', '&amp;', ('substitute_active', '=', False), ('approver_id', '=', uid), '&amp;', ('substitute_active', '=', True), ('substitute_approver_id', '=', uid)]"
                         groups="el_topup_ops.group_manager,el_topup_ops.group_owner"/>
                 <separator/>
                 <filter name="open" string="Terbuka" domain="[('state', 'in', ['draft', 'submitted'])]"/>
@@ -55,5 +58,5 @@
         </field>
     </record>
     <menuitem id="menu_requests" name="Pengajuan" parent="menu_el_topup" action="action_requests"
-              groups="group_itemku,group_manager,group_owner" sequence="30"/>
+              groups="group_itemku,group_cs,group_manager,group_owner" sequence="30"/>
 </odoo>

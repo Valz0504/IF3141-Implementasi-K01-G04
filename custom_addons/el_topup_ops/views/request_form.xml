@@ -11,6 +11,9 @@
                     <button name="action_approve" type="object" string="Setujui" class="oe_highlight"
                             invisible="not can_decide"/>
                     <button name="action_reject" type="object" string="Tolak" invisible="not can_decide"/>
+                    <button name="action_activate_substitute" type="object" string="Aktifkan Pengganti"
+                            invisible="not can_activate_substitute"/>
+                    <field name="can_activate_substitute" invisible="1"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved"/>
                     <field name="can_edit" invisible="1"/>
                     <field name="can_decide" invisible="1"/>
@@ -23,8 +26,9 @@
                     </div>
                     <group>
                         <group string="Pengajuan">
-                            <field name="approval_type_id" options="{'no_create': True, 'no_open': True}" readonly="not can_edit"/>
+                            <field name="approval_type_id" domain="[('escalation_category', '=', False)]" options="{'no_create': True, 'no_open': True}" readonly="not can_edit"/>
                             <field name="order_id" options="{'no_create': True, 'no_open': True}" readonly="not can_edit"/>
+                            <field name="source_ticket_id" invisible="not source_ticket_id" options="{'no_create': True}"/>
                             <field name="quantity" readonly="not can_edit"/>
                             <field name="amount" readonly="not can_edit"/>
                         </group>
@@ -33,6 +37,10 @@
                             <field name="required_role" invisible="not approval_type_id"/>
                             <field name="approver_id" domain="[('id', 'in', eligible_approver_ids)]"
                                    options="{'no_create': True, 'no_open': True}" readonly="not can_edit"/>
+                            <field name="substitute_approver_id" domain="[('id', 'in', eligible_approver_ids), ('id', '!=', approver_id)]"
+                                   options="{'no_create': True, 'no_open': True}" readonly="not can_edit"/>
+                            <field name="substitute_active" invisible="not substitute_active"/>
+                            <field name="active_approver_id" invisible="state == 'draft'" options="{'no_open': True}"/>
                             <field name="submitted_at" invisible="not submitted_at"/>
                         </group>
                     </group>
