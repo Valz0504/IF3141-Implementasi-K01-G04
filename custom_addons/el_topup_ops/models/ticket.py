@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
@@ -36,26 +38,55 @@ class ElTopupTicket(models.Model):
     state = fields.Selection(
         TICKET_STATES, string="Status tiket", required=True, readonly=True, tracking=True, default="new",
     )
-    description = fields.Text("Uraian keluhan", required=True)
+    description = fields.Text("Uraian keluhan", required=True, tracking=True)
     progress = fields.Text("Tindak lanjut terbaru", tracking=True)
     outcome = fields.Text("Hasil penanganan", tracking=True)
     escalation_note = fields.Text("Permintaan arahan terakhir", readonly=True, copy=False)
     guidance = fields.Text("Arahan terakhir", readonly=True, copy=False)
     guidance_by = fields.Many2one("res.users", string="Pemberi arahan", readonly=True, copy=False)
+    escalation_request_id = fields.Many2one(
+        "el.topup.request", string="Pengajuan eskalasi", readonly=True, ondelete="restrict", copy=False,
+    )
+    escalation_ids = fields.One2many("el.topup.request", "source_ticket_id", string="Riwayat eskalasi")
+    received_at = fields.Datetime("Keluhan diterima pada", tracking=True)
+    first_response_at = fields.Datetime("Respons pertama", readonly=True, copy=False)
+    response_rule_id = fields.Many2one(
+        "el.topup.monitor.rule", readonly=True,
+        default=lambda self: self.env.ref("el_topup_ops.monitor_rule_ticket"),
+    )
+    response_due_at = fields.Datetime("Target respons", compute="_compute_response_due_at", store=True)
+    can_assign = fields.Boolean(compute="_compute_permissions")
     closed_at = fields.Datetime("Waktu selesai", readonly=True, copy=False)
     last_followup_at = fields.Datetime("Tindak lanjut terakhir", required=True, readonly=True, copy=False)
     can_guide = fields.Boolean(compute="_compute_permissions")
     can_handle = fields.Boolean(compute="_compute_permissions")
 
-    @api.depends("state")
+    @api.depends("state", "escalation_request_id.can_decide")
     @api.depends_context("uid")
     def _compute_permissions(self):
         for ticket in self:
             group = GUIDANCE_GROUPS.get(ticket.state)
             ticket.can_guide = bool(group and self.env.user.has_group(group))
+            if ticket.escalation_request_id:
+                ticket.can_guide = ticket.escalation_request_id.can_decide
+            ticket.can_assign = (
+                ticket.state != "closed" and self.env.user.has_group("el_topup_ops.group_manager")
+            )
             ticket.can_handle = (
                 ticket.state != "closed" and self.env.user.has_group("el_topup_ops.group_cs")
             )
+
+    @api.depends("priority", "received_at", "create_date", "response_rule_id",
+                 "response_rule_id.response_minutes_low", "response_rule_id.response_minutes_medium",
+                 "response_rule_id.response_minutes_high", "response_rule_id.response_minutes_urgent")
+    def _compute_response_due_at(self):
+        labels = {"0": "low", "1": "medium", "2": "high", "3": "urgent"}
+        rule = self.env.ref("el_topup_ops.monitor_rule_ticket", raise_if_not_found=False)
+        for ticket in self:
+            start = ticket.received_at or ticket.create_date
+            settings = ticket.response_rule_id or rule
+            minutes = settings[f"response_minutes_{labels[ticket.priority]}"] if settings and ticket.priority else 0
+            ticket.response_due_at = start + timedelta(minutes=minutes) if start and minutes else False
 
     @api.constrains("assignee_id")
     def _check_assignee(self):
@@ -68,17 +99,21 @@ class ElTopupTicket(models.Model):
     def create(self, vals_list):
         self._check_cs()
         for vals in vals_list:
+            vals.setdefault("received_at", fields.Datetime.now())
             vals.update(
                 state="new", last_followup_at=fields.Datetime.now(), escalation_note=False,
-                guidance=False, guidance_by=False, closed_at=False,
+                guidance=False, guidance_by=False, closed_at=False, first_response_at=False, escalation_request_id=False,
             )
         return super().create(vals_list)
 
     def write(self, vals):
-        if {"state", "escalation_note", "guidance", "guidance_by", "closed_at", "last_followup_at"}.intersection(vals):
+        if {"state", "escalation_note", "guidance", "guidance_by", "closed_at", "last_followup_at",
+            "escalation_request_id", "escalation_ids", "response_rule_id", "first_response_at"}.intersection(vals):
             raise UserError(_("Gunakan tindakan di formulir untuk memperbarui alur tiket."))
-        if {"name", "order_id", "category", "priority", "assignee_id", "description", "progress", "outcome"}.intersection(vals):
-            self._check_cs()
+        if {"name", "order_id", "category", "priority", "assignee_id", "description", "progress", "outcome", "received_at"}.intersection(vals):
+            manager_assignment = set(vals) == {"assignee_id"} and self.env.user.has_group("el_topup_ops.group_manager")
+            if not manager_assignment:
+                self._check_cs()
             if any(ticket.state == "closed" for ticket in self):
                 raise UserError(_("Tiket selesai hanya dapat dilihat."))
             if {"category", "order_id"}.intersection(vals) and any(ticket.escalation_note for ticket in self):
@@ -100,7 +135,7 @@ class ElTopupTicket(models.Model):
         self._check_cs()
         if self.state != "new":
             raise UserError(_("Hanya tiket baru yang dapat mulai ditangani."))
-        self._update_ticket(state="handling")
+        self._update_ticket(state="handling", first_response_at=fields.Datetime.now())
         return True
 
     def action_close(self):
@@ -139,15 +174,44 @@ class ElTopupTicket(models.Model):
 
     def _escalate(self, note):
         self._check_escalation()
+        self.flush_recordset()
+        self.env.cr.execute("SELECT id FROM el_topup_ticket WHERE id = %s FOR UPDATE", [self.id])
+        self.invalidate_recordset()
+        self._check_escalation()
+        rule = self.env["el.topup.approval.type"].sudo().search([
+            ("escalation_category", "=", self.category),
+        ], limit=1)
+        if not rule:
+            raise ValidationError(_("Atur matriks persetujuan untuk kategori eskalasi ini."))
+        requests = self.env["el.topup.request"].sudo()
+        pending = requests.search([("source_ticket_id", "=", self.id), ("state", "=", "submitted")], limit=1)
+        if pending:
+            raise UserError(_("Tiket masih memiliki pengajuan eskalasi yang menunggu keputusan."))
+        request = requests.create({
+            "name": _("Eskalasi: %s", self.name), "approval_type_id": rule.id,
+            "source_ticket_id": self.id, "order_id": self.order_id.id,
+            "description": self.description, "reason": note,
+        })
+        _role, eligible = request._eligible_approvers()
+        primary = rule.primary_approver_id & eligible
+        request.approver_id = primary or eligible.sorted("id")[:1]
+        request.substitute_approver_id = rule.substitute_approver_id & (eligible - request.approver_id)
+        request.action_submit()
         state = "manager" if self.category == "special" else "owner"
-        self._update_ticket(state=state, escalation_note=note, guidance=False, guidance_by=False)
+        self._update_ticket(
+            state=state, escalation_note=note, guidance=False, guidance_by=False,
+            escalation_request_id=request.id,
+        )
         self.message_post(body=_("Permintaan arahan: %s", note))
 
     def _guide(self, note):
         self._check_guidance()
-        self.flush_recordset(["state"])
-        self.message_post(body=_("Arahan penanganan: %s", note))
-        self._update_ticket(state="handling", guidance=note, guidance_by=self.env.uid)
+        if self.escalation_request_id:
+            self.escalation_request_id._decide("approve", note)
+        else:
+            # Tickets created before linked escalation requests retain their original flow.
+            self.message_post(body=_("Arahan penanganan: %s", note))
+            self._update_ticket(state="handling", guidance=note, guidance_by=self.env.uid)
 
     def _update_ticket(self, **vals):
         return super().write(dict(vals, last_followup_at=fields.Datetime.now()))

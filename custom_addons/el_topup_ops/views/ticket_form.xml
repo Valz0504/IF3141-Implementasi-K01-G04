@@ -17,6 +17,7 @@
                     <field name="state" widget="statusbar"/>
                     <field name="can_guide" invisible="1"/>
                     <field name="can_handle" invisible="1"/>
+                    <field name="can_assign" invisible="1"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
@@ -31,7 +32,10 @@
                             <field name="priority" widget="priority" readonly="not can_handle"/>
                         </group>
                         <group string="Penanganan">
-                            <field name="assignee_id" options="{'no_create': True}" readonly="not can_handle"/>
+                            <field name="assignee_id" options="{'no_create': True}" readonly="not can_handle and not can_assign"/>
+                            <field name="received_at" readonly="not can_handle"/>
+                            <field name="response_due_at"/>
+                            <field name="first_response_at" invisible="not first_response_at"/>
                             <field name="last_followup_at" invisible="not id"/>
                             <field name="closed_at" invisible="not closed_at"/>
                         </group>
@@ -43,8 +47,22 @@
                     </group>
                     <group string="Eskalasi dan Arahan" invisible="not escalation_note">
                         <field name="escalation_note"/>
+                        <field name="escalation_request_id" options="{'no_create': True}"/>
                         <field name="guidance" invisible="not guidance"/>
                         <field name="guidance_by" invisible="not guidance_by"/>
+                    </group>
+                    <group string="Riwayat Pengajuan Eskalasi" invisible="not escalation_ids">
+                        <field name="escalation_ids" nolabel="1" readonly="1">
+                            <tree create="0" edit="0" delete="0">
+                                <field name="name"/>
+                                <field name="approver_id"/>
+                                <field name="substitute_approver_id"/>
+                                <field name="substitute_active"/>
+                                <field name="state" widget="badge"/>
+                                <field name="decision_by"/>
+                                <field name="decision_at"/>
+                            </tree>
+                        </field>
                     </group>
                 </sheet>
                 <div class="oe_chatter">
