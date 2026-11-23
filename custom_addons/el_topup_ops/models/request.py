@@ -150,7 +150,7 @@ class ElTopupRequest(models.Model):
 
     @api.onchange("approval_type_id", "amount", "approver_id")
     def _onchange_route(self):
-        eligible = self.eligible_approver_ids
+        _role, eligible = self._eligible_approvers()
         if self.approver_id not in eligible:
             self.approver_id = self.approval_type_id.primary_approver_id & eligible
         if self.substitute_approver_id not in eligible or self.substitute_approver_id == self.approver_id:
