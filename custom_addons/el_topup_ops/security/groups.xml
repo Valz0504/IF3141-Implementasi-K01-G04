@@ -23,6 +23,6 @@
     <record id="group_owner" model="res.groups">
         <field name="name">Owner</field>
         <field name="category_id" ref="module_category_el_topup"/>
-        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('base.group_partner_manager'))]"/>
     </record>
 </odoo>
