@@ -17,6 +17,10 @@ class TestElTopupWorkflows(TransactionCase):
         cls.cs = new_test_user(test_env, login="i7_cs", groups="el_topup_ops.group_cs")
         cls.manager = new_test_user(test_env, login="i7_manager", groups="el_topup_ops.group_manager")
         cls.owner = new_test_user(test_env, login="i7_owner", groups="el_topup_ops.group_owner")
+        for category, approver in (("special", cls.manager), ("urgent", cls.owner)):
+            cls.env.ref(f"el_topup_ops.approval_type_escalation_{category}").write({
+                "primary_approver_id": approver.id, "substitute_approver_id": False,
+            })
 
     def _order(self, ref="IK-TEST-001", product_type="item"):
         return self.env["el.topup.order"].with_user(self.itemku).create({
@@ -188,6 +192,32 @@ class TestElTopupWorkflows(TransactionCase):
         with self.assertRaises(AccessError):
             user.with_user(self.itemku).write({"el_topup_role": "owner"})
 
+    def test_owner_creates_and_archives_user_through_form(self):
+        from odoo.tests import Form
+
+        users = self.env["res.users"].with_user(self.owner).with_context(no_reset_password=True)
+        self.assertFalse(users.check_access_rights("create", raise_exception=False))
+        self.owner.groups_id = [(4, self.env.ref("base.group_erp_manager").id)]
+        with Form(users, view="base.view_users_form") as form:
+            form.name = "Pengguna baru"
+            form.login = "i7_created_user@eltopup.test"
+            form.el_topup_role = "itemku"
+        user = form.record
+        self.assertTrue(user.has_group("el_topup_ops.group_itemku"))
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
+            users.create({"name": "Login duplikat", "login": user.login})
+        user.el_topup_role = "cs"
+        self.assertTrue(user.has_group("el_topup_ops.group_cs"))
+        self.assertFalse(user.has_group("el_topup_ops.group_itemku"))
+        user.el_topup_role = "itemku"
+        order = self.env["el.topup.order"].with_user(user).create({
+            "transaction_ref": "IK-TEST-ARCHIVE", "product_type": "robux", "buyer": "test_buyer",
+        })
+        user.active = False
+        self.assertFalse(self.env["res.users"].search([("id", "=", user.id)]))
+        self.assertTrue(order.exists())
+        self.assertEqual(order.assignee_id, user)
+
     def test_rescheduling_form_recomputes_after_default_order(self):
         from odoo.tests import Form
 
@@ -207,6 +237,43 @@ class TestElTopupWorkflows(TransactionCase):
             form.change_reason = "Pembeli meminta waktu baru."
         form.record.action_save()
         self.assertEqual(len(order.schedule_ids), 2)
+
+    def test_new_request_form_preserves_eligible_approver(self):
+        from odoo.tests import Form
+
+        stock = self.env.ref("el_topup_ops.approval_type_stock")
+        stock.primary_approver_id = self.manager
+        with Form(self.env["el.topup.request"].with_user(self.itemku)) as form:
+            form.name = "Pengadaan melalui formulir"
+            form.approval_type_id = stock
+            form.amount = 250000
+            self.assertEqual(form.approver_id, self.manager)
+            form.amount = 1500000
+            self.assertFalse(form.approver_id)
+            form.approver_id = self.owner
+            self.assertEqual(form.approver_id, self.owner)
+            form.amount = 250000
+            self.assertEqual(form.approver_id, self.manager)
+            form.description = "Stok untuk memenuhi pesanan."
+            form.reason = "Stok rendah."
+        request = form.record
+        self.assertEqual(request.approver_id, self.manager)
+        request.action_submit()
+        action = request.with_user(self.manager).action_approve()
+        self._confirm_note(action, self.manager, "Kebutuhan telah diperiksa.")
+        self.assertEqual(request.state, "approved")
+
+        with Form(self.env["el.topup.request"].with_user(self.manager)) as form:
+            form.name = "Pengajuan Manajer melalui formulir"
+            form.approval_type_id = stock
+            form.amount = 250000
+            form.approver_id = self.owner
+            form.description = "Kebutuhan operasional."
+            form.reason = "Memerlukan keputusan Owner."
+        request = form.record
+        self.assertEqual(request.approver_id, self.owner)
+        request.action_submit()
+        self.assertEqual(request.required_role, "owner")
 
     def test_substitute_activation_updates_decisions_and_monitoring(self):
         substitute = new_test_user(
