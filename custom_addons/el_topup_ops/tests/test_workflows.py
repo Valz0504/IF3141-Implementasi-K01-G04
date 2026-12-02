@@ -101,6 +101,10 @@ class TestElTopupWorkflows(TransactionCase):
         ]:
             ticket = self._ticket(order, category)
             ticket.action_start()
+            ticket.outcome = "Hasil sudah diisi tetapi belum memperoleh arahan."
+            with self.assertRaises(UserError):
+                ticket.action_close()
+            self.assertEqual(ticket.state, "handling")
             self._confirm_note(ticket.action_escalate(), self.cs, "Mohon arahan tindak lanjut.")
             self.assertEqual(ticket.state, expected)
             with self.assertRaises(AccessError):
@@ -117,6 +121,9 @@ class TestElTopupWorkflows(TransactionCase):
         general.action_start()
         with self.assertRaises(UserError):
             general.action_escalate()
+        general.outcome = "Keluhan umum selesai sesuai SOP."
+        general.action_close()
+        self.assertEqual(general.state, "closed")
 
     def test_approval_scope_matrix_and_one_final_decision(self):
         request = self._request()
@@ -341,8 +348,49 @@ class TestElTopupWorkflows(TransactionCase):
         self.assertEqual(ticket.response_due_at, ticket.received_at + timedelta(minutes=rule.response_minutes_urgent))
         rule.with_user(self.manager).response_minutes_urgent = 15
         self.assertEqual(ticket.response_due_at, ticket.received_at + timedelta(minutes=15))
+        expected_due = ticket.response_due_at
+        with self.assertRaises(UserError):
+            ticket.write({"response_due_at": fields.Datetime.now() + timedelta(days=1)})
+        self.assertEqual(ticket.response_due_at, expected_due)
+        values = {
+            "name": "Target respons tidak boleh diisi manual", "order_id": order.id,
+            "category": "general", "description": "Keluhan uji.",
+        }
+        tickets = self.env["el.topup.ticket"].with_user(self.cs)
+        with self.assertRaises(UserError):
+            tickets.create(dict(values, response_due_at=expected_due))
+        with self.assertRaises(UserError):
+            tickets.with_context(default_response_due_at=expected_due).create(values)
         ticket.action_start()
         self.assertTrue(ticket.first_response_at)
+
+    def test_tracking_cannot_be_disabled_by_context(self):
+        order = self._order()
+        ticket = self._ticket(order)
+        request = self._request()
+        self.env.flush_all()
+        self.cr.flush()
+
+        def assert_tracked(record, field_name, before):
+            self.env.flush_all()
+            self.cr.flush()
+            messages = record.sudo().message_ids - before
+            tracking = messages.tracking_value_ids.filtered(lambda value: value.field_id.name == field_name)
+            self.assertTrue(tracking, (record._name, field_name))
+            self.assertEqual(tracking.mail_message_id.author_id, record.env.user.partner_id)
+
+        for record, field_name, action in (
+            (order, "obstacle", "action_start"),
+            (ticket, "progress", "action_start"),
+            (request, "reason", "action_submit"),
+        ):
+            for flag in ("tracking_disable", "mail_notrack"):
+                before = record.sudo().message_ids
+                record.with_context(**{flag: True}).write({field_name: f"Catatan uji {flag}"})
+                assert_tracked(record, field_name, before)
+            before = record.sudo().message_ids
+            getattr(record.with_context(tracking_disable=True, mail_notrack=True), action)()
+            assert_tracked(record, "state", before)
 
     def test_legacy_ticket_keeps_guidance_flow(self):
         ticket = self._ticket(self._order())

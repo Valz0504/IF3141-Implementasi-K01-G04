@@ -13,7 +13,8 @@
                     <button name="action_guide" type="object" string="Berikan Arahan" class="oe_highlight"
                             groups="el_topup_ops.group_manager,el_topup_ops.group_owner" invisible="not can_guide"/>
                     <button name="action_close" type="object" string="Tutup Tiket" class="oe_highlight"
-                            groups="el_topup_ops.group_cs" invisible="state != 'handling' or not outcome"/>
+                            groups="el_topup_ops.group_cs"
+                            invisible="state != 'handling' or not outcome or (category != 'general' and not guidance)"/>
                     <field name="state" widget="statusbar"/>
                     <field name="can_guide" invisible="1"/>
                     <field name="can_handle" invisible="1"/>

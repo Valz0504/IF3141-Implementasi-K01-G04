@@ -97,18 +97,23 @@ class ElTopupTicket(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        self = self.with_context(tracking_disable=False, mail_notrack=False, mail_create_nolog=False)
         self._check_cs()
         for vals in vals_list:
+            if "response_due_at" in vals or "default_response_due_at" in self.env.context:
+                raise UserError(_("Target respons dihitung otomatis dari waktu penerimaan dan prioritas."))
             vals.setdefault("received_at", fields.Datetime.now())
             vals.update(
                 state="new", last_followup_at=fields.Datetime.now(), escalation_note=False,
                 guidance=False, guidance_by=False, closed_at=False, first_response_at=False, escalation_request_id=False,
+                response_rule_id=self.env.ref("el_topup_ops.monitor_rule_ticket").id,
             )
         return super().create(vals_list)
 
     def write(self, vals):
+        self = self.with_context(tracking_disable=False, mail_notrack=False, mail_create_nolog=False)
         if {"state", "escalation_note", "guidance", "guidance_by", "closed_at", "last_followup_at",
-            "escalation_request_id", "escalation_ids", "response_rule_id", "first_response_at"}.intersection(vals):
+            "escalation_request_id", "escalation_ids", "response_rule_id", "response_due_at", "first_response_at"}.intersection(vals):
             raise UserError(_("Gunakan tindakan di formulir untuk memperbarui alur tiket."))
         if {"name", "order_id", "category", "priority", "assignee_id", "description", "progress", "outcome", "received_at"}.intersection(vals):
             manager_assignment = set(vals) == {"assignee_id"} and self.env.user.has_group("el_topup_ops.group_manager")
@@ -143,6 +148,8 @@ class ElTopupTicket(models.Model):
         self._check_cs()
         if self.state != "handling" or not (self.outcome or "").strip():
             raise UserError(_("Isi hasil penanganan dan selesaikan eskalasi sebelum menutup tiket."))
+        if self.category != "general" and not self.guidance:
+            raise UserError(_("Keluhan khusus atau mendesak harus memperoleh arahan sebelum ditutup."))
         self._update_ticket(state="closed", closed_at=fields.Datetime.now())
         return True
 
@@ -214,4 +221,5 @@ class ElTopupTicket(models.Model):
             self._update_ticket(state="handling", guidance=note, guidance_by=self.env.uid)
 
     def _update_ticket(self, **vals):
+        self = self.with_context(tracking_disable=False, mail_notrack=False, mail_create_nolog=False)
         return super().write(dict(vals, last_followup_at=fields.Datetime.now()))

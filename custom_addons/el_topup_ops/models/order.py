@@ -83,6 +83,7 @@ class ElTopupOrder(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        self = self.with_context(tracking_disable=False, mail_notrack=False, mail_create_nolog=False)
         self._check_operator()
         for vals in vals_list:
             if "transaction_ref" in vals:
@@ -91,6 +92,7 @@ class ElTopupOrder(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        self = self.with_context(tracking_disable=False, mail_notrack=False, mail_create_nolog=False)
         business_fields = {"transaction_ref", "product_type", "product_name", "quantity", "buyer", "assignee_id",
                            "itemku_at", "obstacle", "outcome"}
         if {"state", "last_followup_at", "fulfilled_at", "schedule_ids"}.intersection(vals):
@@ -136,6 +138,7 @@ class ElTopupOrder(models.Model):
         return True
 
     def _set_order_state(self, state):
+        self = self.with_context(tracking_disable=False, mail_notrack=False, mail_create_nolog=False)
         now = fields.Datetime.now()
         vals = {"state": state, "last_followup_at": now}
         if state == "fulfilled":

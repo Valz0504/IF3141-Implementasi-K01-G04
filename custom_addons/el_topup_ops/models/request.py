@@ -160,6 +160,7 @@ class ElTopupRequest(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        self = self.with_context(tracking_disable=False, mail_notrack=False, mail_create_nolog=False)
         for vals in vals_list:
             internal_escalation = self.env.su and vals.get("source_ticket_id")
             if not internal_escalation and not any(self.env.user.has_group(group) for group in (
@@ -176,6 +177,7 @@ class ElTopupRequest(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        self = self.with_context(tracking_disable=False, mail_notrack=False, mail_create_nolog=False)
         protected = {"requester_id", "source_ticket_id", "state", "submitted_at", "submitted_role",
                      "substitute_active", "decision_by", "decision_at", "decision_note", "last_followup_at"}
         if protected.intersection(vals):
@@ -194,6 +196,7 @@ class ElTopupRequest(models.Model):
         self.check_access_rule("write")
 
     def action_submit(self):
+        self = self.with_context(tracking_disable=False, mail_notrack=False, mail_create_nolog=False)
         self._check_request_write()
         if not self.can_edit:
             raise AccessError(_("Hanya pengaju yang dapat mengirim drafnya sendiri."))
@@ -257,6 +260,7 @@ class ElTopupRequest(models.Model):
         }
 
     def _activate_substitute(self, note):
+        self = self.with_context(tracking_disable=False, mail_notrack=False, mail_create_nolog=False)
         self._lock_pending()
         if not (note or "").strip() or not self.can_activate_substitute:
             raise AccessError(_("Aktivasi pengganti memerlukan kewenangan dan alasan."))
@@ -268,6 +272,7 @@ class ElTopupRequest(models.Model):
         super().write({"substitute_active": True, "last_followup_at": fields.Datetime.now()})
 
     def _decide(self, operation, note):
+        self = self.with_context(tracking_disable=False, mail_notrack=False, mail_create_nolog=False)
         self._check_decision()
         if operation not in ("approve", "reject") or not (note or "").strip():
             raise ValidationError(_("Isi tindakan dan catatan keputusan."))
