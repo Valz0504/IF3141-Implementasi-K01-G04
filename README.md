@@ -1,98 +1,112 @@
-# IF3141 Sistem Informasi — Template Odoo
+# El Topup — IF3141 K01 G04
 
-Template tugas besar IF3141: Odoo 17 + PostgreSQL 16 lewat Docker. Yang Anda buat adalah **modul (addon)** Odoo. Contoh modul yang benar ada di `custom_addons/starter_cats`.
+| Identitas | Keterangan |
+| --- | --- |
+| Nama dan nomor kelompok | Kelompok G04 |
+| Kelas | K01 |
+| Nama sistem | Sistem Koordinasi Layanan dan Persetujuan Operasional El Topup |
+| Perusahaan | PT Artha Buana Wiraniaga (El Topup) |
 
-## Prasyarat
+## Anggota kelompok
 
-- Docker (Docker Desktop di Windows/Mac) dan Git
-- Python 3.11 — opsional, hanya untuk lint/IDE (bukan untuk menjalankan Odoo)
+| NIM | Nama |
+| --- | --- |
+| 13523097 | Shanice Feodora Tjahjono |
+| 13524022 | Ishak Palentino Napitupulu |
+| 13524043 | Emilio Justin |
+| 13524046 | Farrell Limjaya |
+| 13524136 | Neswa Eka Anggara |
 
-## Quick Start
+## Deskripsi sistem
 
-```bash
-cp .env.example .env        # Windows: copy .env.example .env
-# ubah POSTGRES_PASSWORD di .env
-docker compose up -d
-```
+El Topup menggunakan sistem ini untuk mencatat tindak lanjut pesanan Itemku, mengoordinasikan penyerahan item in-game, menangani keluhan, serta mendokumentasikan keputusan operasional. Setiap pekerjaan memiliki penanggung jawab, status, dan riwayat aktivitas. Manajer Operasional dan Owner dapat melihat pekerjaan yang memerlukan tindak lanjut melalui satu daftar pemantauan.
 
-Buka http://localhost:8069. Pada start pertama Odoo membuat database `odoo_app` (nama dari `ODOO_DB_NAME`); tunggu beberapa saat sampai halaman login muncul. Login awal: `admin` / `admin`. **Ganti password admin** setelah login.
+Implementasi menggunakan **Odoo 17 Community dan PostgreSQL 16 melalui Docker**, dengan modul custom **el_topup_ops**. Pengajuan memiliki satu penyetuju utama dan pengganti opsional. Eskalasi keluhan membuat pengajuan terkait tiket, dan keputusan diterapkan kembali pada tiket. Data transaksi serta keluhan dimasukkan manual berdasarkan informasi Itemku. Transaksi, pembayaran, komunikasi pelanggan, dan penyerahan produk dilaksanakan melalui kanal operasional perusahaan.
 
-## Commands
+## Kredensial akun uji
 
-| Keperluan | Perintah |
-|---|---|
-| Mulai | `docker compose up -d` |
-| Lihat log | `docker compose logs -f web` |
-| Berhenti (data tetap) | `docker compose down` |
-| Berhenti dan **MENGHAPUS data** | `docker compose down -v` |
-| Setelah mengubah Python | `docker compose restart web` |
-| Install modul | `docker compose run --rm web odoo -d odoo_app -i starter_cats --stop-after-init` |
-| Upgrade modul | `docker compose run --rm web odoo -d odoo_app -u starter_cats --stop-after-init` |
-| Test modul | `docker compose run --rm web odoo -d odoo_test -i starter_cats --test-enable --test-tags /starter_cats --stop-after-init --without-demo=all` |
-| Backup database | `./scripts/export_db.sh` (Windows: `scripts\export_db.cmd`) |
-| Restore database | `./scripts/import_db.sh` (Windows: `scripts\import_db.cmd`) |
+Akun berikut dibuat melalui langkah penyiapan di bawah. Semua akun menggunakan kata sandi awal **`TestEltopup`** dan ditujukan untuk pengujian lokal.
 
-Catatan:
+| Peran | Login | Verifikasi dua faktor (2FA) |
+| --- | --- | --- |
+| Admin Itemku | `itemku@eltopup.test` | Tidak |
+| Admin Customer Service | `cs@eltopup.test` | Tidak |
+| Manajer Operasional | `manajer@eltopup.test` | Ya |
+| Owner sekaligus administrator pengguna | `owner@eltopup.test` | Ya |
+| Admin Itemku kedua | `itemku2@eltopup.test` | Tidak |
+| Manajer pengganti | `manajer2@eltopup.test` | Ya |
+| Owner pengganti | `owner2@eltopup.test` | Ya |
 
-- Gunakan `docker compose run --rm web odoo ...`, bukan `exec`: hanya `run` melewati entrypoint yang memasang koneksi database dari `.env`.
-- Perubahan file XML dan Python dimuat ulang otomatis (`--dev=reload,xml`); perubahan model (field baru) tetap perlu **Upgrade modul**.
-- Menjalankan test untuk kedua kalinya pada `odoo_test` yang sama: ganti `-i` dengan `-u`.
-- Backup menyimpan dump database dan filestore ke `dump/` (tidak di-commit). Restore **menimpa** database `ODOO_DB_NAME`; jika restore gagal, skrip berhenti dengan kode error dan `web` dibiarkan mati. Dump harus dipulihkan ke nama database yang sama dengan saat di-export, karena filestore Odoo disimpan per nama database.
+## Cara menjalankan sistem
 
-## Data: XML untuk tim, dump untuk pribadi
+Siapkan **Docker Desktop yang sudah aktif** dan **Python 3** untuk mengambil kode 2FA akun uji. Jalankan seluruh perintah dari folder repository. Panduan menggunakan database `odoo_app` dan port `8069`; jika nilainya diubah pada `.env`, sesuaikan perintah dan alamat browser.
 
-- Data awal atau referensi yang dipakai bersama tim (jenis, kategori, konfigurasi) ditulis sebagai **XML** di modul: `data/` (mis. `noupdate="1"`) dan `demo/` untuk data contoh. XML masuk git, bisa di-review, dan hasilnya sama di setiap mesin. Lihat `custom_addons/starter_cats/data/seed_data.xml`.
-- **Dump database** (`scripts/export_db`) hanya untuk backup pribadi atau memindahkan state sementara. Dump tidak di-commit dan tidak bisa di-review.
+### 1. Siapkan konfigurasi dan jalankan Odoo
 
-## Struktur folder
-
-| Path | Isi |
-|---|---|
-| `custom_addons/` | Modul Anda (di-mount ke `/mnt/extras-addons`) |
-| `config/odoo.conf` | Konfigurasi Odoo untuk development |
-| `config/odoo.prod.conf.example` | Contoh konfigurasi deployment (tidak dipakai compose) |
-| `dump/` | Hasil backup (di-ignore git) |
-| `scripts/` | Skrip backup/restore (`.sh` dan `.cmd`) |
-| `docs/` | Daftar bab guide |
-| `DATA.md` | Pemetaan data pribadi untuk sistem Anda |
-| `.env.example` | Contoh variabel lingkungan; salin ke `.env` |
-
-## Modul starter: `starter_cats`
-
-Contoh modul (domain kucing) berisi model dengan chatter, state machine dengan guard, constraint, group + ACL + record rule, view `<tree>`/form/search, data awal (`noupdate`), data demo, dan test. Pasang dengan perintah **Install modul** di atas; bila modul belum muncul di **Apps**, pilih **Update Apps List**.
-
-## IDE dan lint
-
-Salin source Odoo agar editor bisa autocomplete (hanya file yang dibutuhkan, ±70 MB; folder di-ignore git):
+Salin konfigurasi jika `.env` belum tersedia, lalu isi `POSTGRES_PASSWORD` pada `.env` sebelum menjalankan database pertama kali.
 
 ```bash
-mkdir .odoo-src
-docker compose run --rm -T --no-deps --entrypoint tar web cf - -C /usr/lib/python3/dist-packages --exclude=static --exclude=i18n --exclude=i18n_extra --exclude='l10n_*' --exclude='*.po' --exclude='*.pot' --exclude=demo --exclude=__pycache__ odoo | tar xf - -C .odoo-src
+cp -n .env.example .env
 ```
 
-Karena `.vscode/` di-ignore, tambahkan sendiri di settings editor, mis. VS Code:
-
-```json
-{ "python.analysis.extraPaths": ["./.odoo-src"] }
-```
-
-Lint (opsional, perlu Python 3.11):
+Setelah konfigurasi siap, jalankan:
 
 ```bash
-python3.11 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-pylint --rcfile=.pylintrc custom_addons/starter_cats
+docker compose up -d db
+docker compose run --rm -T web odoo -d odoo_app -i el_topup_ops --without-demo=all --stop-after-init --no-http
+docker compose up -d web
 ```
 
-## Troubleshooting
+**Hasil yang diharapkan:** setelah Odoo siap, buka [halaman login](http://localhost:8069/web/login?db=odoo_app). Formulir login ditampilkan seperti berikut.
 
-- **Port 8069 terpakai**: ubah `ODOO_PORT` di `.env`, lalu `docker compose up -d`.
-- **Docker belum menyala**: jalankan Docker Desktop / daemon dulu.
-- **`variable is missing a value`**: `.env` belum dibuat atau belum diisi.
-- **Skrip `.sh` error `Permission denied` atau `\r`**: jalankan `chmod +x scripts/*.sh`; pastikan file memakai LF (`.gitattributes` sudah mengaturnya, clone ulang bila perlu).
-- **Windows**: gunakan skrip `.cmd` dari Command Prompt, atau jalankan `.sh` di WSL.
-- **Modul tidak muncul di Apps**: aktifkan Developer Mode, lalu **Apps → Update Apps List**.
+![Hasil langkah 1: halaman login Odoo](docs/odoo-screenshots/01-login.png)
 
-## Keamanan: development vs deployment
+### 2. Siapkan akun uji dan masuk sebagai Admin Itemku
 
-Konfigurasi di repository ini untuk development lokal: kredensial dari `.env`, database tidak membuka port ke host, dan `admin_passwd` (master password database manager) sengaja tidak diset. Untuk deployment, mulai dari `config/odoo.prod.conf.example` (set `admin_passwd`, `list_db = False`, `proxy_mode`, worker, batas memori) dan jangan memakai `--dev`.
+```bash
+mkdir -p dump
+docker compose run --rm -T --no-deps -v "$PWD/dump:/mnt/eltopup-setup" web odoo shell -d odoo_app --no-http < scripts/setup_el_topup.py
+```
+
+Terminal akan menampilkan **Akun dan data uji El Topup siap**. Skrip dapat dijalankan kembali dan mempertahankan akun serta data contoh yang sudah dibuat, termasuk perubahan statusnya.
+
+Buka halaman login, masukkan `itemku@eltopup.test` dan kata sandi pada tabel kredensial, lalu klik **Log in**. Buka **El Topup → Pesanan** jika daftar pesanan belum tampil.
+
+**Hasil yang diharapkan:** daftar pesanan berisi data contoh `IK-UJI-001` dan `IK-UJI-002`. Gambar berikut juga memuat pesanan tambahan dari pengujian sebelumnya; jumlah baris dan status dapat berbeda.
+
+![Hasil langkah 2: daftar pesanan Admin Itemku](docs/odoo-screenshots/04-pesanan.png)
+
+### 3. Coba akun dengan 2FA dan peran lainnya
+
+Keluar dari akun sebelumnya, lalu masuk sebagai `owner@eltopup.test` dengan kata sandi yang sama.
+
+**Hasil yang diharapkan:** Odoo meminta kode verifikasi enam digit.
+
+![Hasil langkah 3: formulir verifikasi dua faktor](docs/odoo-screenshots/03-verifikasi-2fa.png)
+
+Ambil kode melalui terminal, lalu masukkan pada formulir dan klik **Log in**:
+
+```bash
+python3 scripts/totp_code.py owner@eltopup.test
+```
+
+Kode berubah setiap 30 detik. Untuk akun Manajer atau akun pengganti, ganti alamat login pada perintah tersebut. Data 2FA akun uji dibuat pada mesin masing-masing dan disimpan di `dump/el_topup_2fa.json`.
+
+**Hasil setelah verifikasi:** Owner dapat membuka **El Topup → Administrasi → Pengguna** dan melihat akun beserta Peran El Topup, seperti contoh berikut.
+
+![Hasil setelah verifikasi: akun Owner dan Peran El Topup](docs/odoo-screenshots/02-akun-uji.png)
+
+Untuk mencoba peran lainnya, keluar lalu masuk menggunakan akun pada tabel kredensial. Gunakan jendela browser atau profil terpisah jika ingin mencoba beberapa peran secara bersamaan.
+
+| Peran | Menu dan fungsi utama |
+| --- | --- |
+| Admin Itemku | **Pesanan** untuk pencatatan pesanan dan jadwal penyerahan, serta **Pengajuan** untuk permintaan persetujuan. |
+| Admin Customer Service | **Keluhan** untuk pencatatan, tindak lanjut, dan eskalasi tiket. |
+| Manajer Operasional | **Pemantauan** untuk meninjau pekerjaan dan **Pengajuan** untuk memberikan keputusan sesuai kewenangan. |
+| Owner | **Pemantauan**, **Pengajuan**, **Konfigurasi**, dan **Administrasi** untuk pengawasan, keputusan, dan pengelolaan pengguna. |
+
+## Kesimpulan dan saran
+
+Modul El Topup menyediakan pencatatan internal yang menghubungkan pesanan, penyerahan item, keluhan, dan keputusan operasional. Pembagian peran serta riwayat aktivitas membantu petugas melanjutkan pekerjaan dan manajemen meninjau kasus yang perlu ditindaklanjuti.
+
+Sebelum dipakai secara operasional, perusahaan perlu memvalidasi batas waktu respons, matriks kewenangan, serta prosedur pencatatan bersama pengguna setiap peran. Perbaikan berikutnya dapat ditentukan dari hasil uji penerimaan dan beban pencatatan selama penggunaan.

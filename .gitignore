@@ -34,3 +34,12 @@ dump/*
 
 # Logs
 *.log
+
+# Screenshot dokumentasi lokal
+docs/i7-screenshots/
+docs/odoo-screenshots/*
+!docs/odoo-screenshots/01-login.png
+!docs/odoo-screenshots/02-akun-uji.png
+!docs/odoo-screenshots/03-verifikasi-2fa.png
+!docs/odoo-screenshots/04-pesanan.png
+docs/milestone-5-screenshots/
