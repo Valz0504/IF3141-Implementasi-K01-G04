@@ -47,7 +47,7 @@ def setup_local(env):
             groups |= env.ref("base.group_erp_manager")
         home = "orders" if role == "itemku" else "tickets" if role == "cs" else "work"
         user = owned_record(f"user_{key}", users, {
-            "name": title, "login": login, "email": login, "password": "EltopupUji2026!",
+            "name": title, "login": login, "email": login, "password": "TestEltopup",
             "groups_id": [(6, 0, groups.ids)], "tz": "Asia/Jakarta", "notification_type": "inbox",
             "action_id": env.ref(f"el_topup_ops.action_{home}").id,
         })
