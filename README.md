@@ -25,7 +25,7 @@ Implementasi menggunakan **Odoo 17 Community dan PostgreSQL 16 melalui Docker**,
 
 ## Kredensial akun uji
 
-Akun berikut dibuat melalui langkah penyiapan di bawah. Semua akun menggunakan kata sandi awal **`TestEltopup`** dan ditujukan untuk pengujian lokal.
+Akun berikut dibuat melalui langkah inisialisasi di bawah. Semua akun baru menggunakan kata sandi awal **`TestEltopup`** dan ditujukan untuk pengujian lokal. Akun yang sudah ada tetap menggunakan kata sandi sebelumnya.
 
 | Peran | Login | Verifikasi dua faktor (2FA) |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Akun berikut dibuat melalui langkah penyiapan di bawah. Semua akun menggunakan k
 
 Siapkan **Docker Desktop yang sudah aktif** dan **Python 3** untuk mengambil kode 2FA akun uji. Jalankan seluruh perintah dari folder repository. Panduan menggunakan database `odoo_app` dan port `8069`; jika nilainya diubah pada `.env`, sesuaikan perintah dan alamat browser.
 
-### 1. Siapkan konfigurasi dan jalankan Odoo
+### 1. Inisialisasi pertama kali
 
 Salin konfigurasi jika `.env` belum tersedia, lalu isi `POSTGRES_PASSWORD` pada `.env` sebelum menjalankan database pertama kali.
 
@@ -49,28 +49,29 @@ Salin konfigurasi jika `.env` belum tersedia, lalu isi `POSTGRES_PASSWORD` pada 
 cp -n .env.example .env
 ```
 
-Setelah konfigurasi siap, jalankan:
+`POSTGRES_PASSWORD` adalah kata sandi koneksi PostgreSQL, berbeda dari kata sandi akun aplikasi `TestEltopup`.
+
+Setelah konfigurasi siap, jalankan seluruh perintah berikut secara berurutan untuk memasang modul, membuat akun dan data uji, lalu menyalakan aplikasi. Jalankan perintah berikutnya hanya jika perintah sebelumnya berhasil.
 
 ```bash
 docker compose up -d db
 docker compose run --rm -T web odoo -d odoo_app -i el_topup_ops --without-demo=all --stop-after-init --no-http
+mkdir -p dump
+docker compose run --rm -T --no-deps -v "$PWD/dump:/mnt/eltopup-setup" web odoo shell -d odoo_app --no-http < scripts/setup_el_topup.py
 docker compose up -d web
 ```
+
+**Penyiapan akun wajib dijalankan:** pemasangan modul saja belum membuat akun `itemku@eltopup.test` dan akun peran lainnya. Terminal harus menampilkan **Akun dan data uji El Topup siap** sebelum melanjutkan ke login.
 
 **Hasil yang diharapkan:** setelah Odoo siap, buka [halaman login](http://localhost:8069/web/login?db=odoo_app). Formulir login ditampilkan seperti berikut.
 
 ![Hasil langkah 1: halaman login Odoo](docs/odoo-screenshots/01-login.png)
 
-### 2. Siapkan akun uji dan masuk sebagai Admin Itemku
-
-```bash
-mkdir -p dump
-docker compose run --rm -T --no-deps -v "$PWD/dump:/mnt/eltopup-setup" web odoo shell -d odoo_app --no-http < scripts/setup_el_topup.py
-```
-
-Terminal akan menampilkan **Akun dan data uji El Topup siap**. Skrip dapat dijalankan kembali dan mempertahankan akun serta data contoh yang sudah dibuat, termasuk perubahan statusnya.
+### 2. Masuk sebagai Admin Itemku
 
 Buka halaman login, masukkan `itemku@eltopup.test` dan kata sandi pada tabel kredensial, lalu klik **Log in**. Buka **El Topup → Pesanan** jika daftar pesanan belum tampil.
+
+Skrip penyiapan pada langkah 1 dapat dijalankan kembali dan mempertahankan akun serta data contoh yang sudah dibuat, termasuk perubahan statusnya. Skrip tidak mereset kata sandi akun lama.
 
 **Hasil yang diharapkan:** daftar pesanan berisi data contoh `IK-UJI-001` dan `IK-UJI-002`. Gambar berikut juga memuat pesanan tambahan dari pengujian sebelumnya; jumlah baris dan status dapat berbeda.
 
@@ -104,6 +105,26 @@ Untuk mencoba peran lainnya, keluar lalu masuk menggunakan akun pada tabel krede
 | Admin Customer Service | **Keluhan** untuk pencatatan, tindak lanjut, dan eskalasi tiket. |
 | Manajer Operasional | **Pemantauan** untuk meninjau pekerjaan dan **Pengajuan** untuk memberikan keputusan sesuai kewenangan. |
 | Owner | **Pemantauan**, **Pengajuan**, **Konfigurasi**, dan **Administrasi** untuk pengawasan, keputusan, dan pengelolaan pengguna. |
+
+### Menyalakan kembali sistem
+
+Setelah inisialisasi berhasil, untuk penggunaan berikutnya cukup jalankan:
+
+```bash
+docker compose up -d
+```
+
+**Hasil yang diharapkan:** aplikasi dapat dibuka kembali di [localhost:8069](http://localhost:8069/web/login?db=odoo_app), dengan akun dan data sebelumnya tetap tersimpan. Tidak perlu mengulang pemasangan modul atau penyiapan akun.
+
+### Reset dari nol (opsional)
+
+**Perintah berikut menghapus seluruh database dan filestore Odoo, termasuk akun, pesanan, keluhan, serta pengajuan yang sudah dibuat.** Gunakan hanya jika memang ingin mengulang dari kondisi kosong.
+
+```bash
+docker compose down -v
+```
+
+Setelah itu, ulangi **langkah 1 mulai dari `docker compose up -d db`**, termasuk pemasangan modul dan penyiapan akun. Hasil akhirnya kembali seperti langkah 1–2: akun uji baru memakai kata sandi `TestEltopup` dan data contoh awal tersedia.
 
 ## Kesimpulan dan saran
 
